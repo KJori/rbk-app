@@ -38,12 +38,11 @@ public class ScreenshotTest {
         Application app = RuntimeEnvironment.getApplication();
         p = new Prefs(app);
         MainActivity.random = new Random(3);
-        Net.background = Runnable::run;
     }
 
     private void cards(int n) {
         List<Card> cards = new ArrayList<>();
-        for (int i = 0; i < n; i++) cards.add(Card.ofDigits(RandomBonuskaart.ID, "#" + i, AppTest.NUMBERS[i]));
+        for (int i = 0; i < n; i++) cards.add(new Card(RandomBonuskaart.NAME, "#" + i, AppTest.NUMBERS[i]));
         p.setCards(Card.serialize(cards));
         p.setLastRefill("28 Nov 2026, 14:02: 4 cards from randombonuskaart.nl, 4 new");
     }
@@ -60,21 +59,14 @@ public class ScreenshotTest {
         }
     }
 
-    /** Whole scrolling content, or with full = true the visible window (for the full-screen card). */
-    private void shoot(String name, boolean full, boolean tapCard) throws Exception {
+    private void shoot(String name) throws Exception {
         ActivityController<MainActivity> ac = Robolectric.buildActivity(MainActivity.class).setup();
         ShadowLooper.idleMainLooper();
         MainActivity a = ac.get();
-        if (tapCard) {
-            a.findViewById(R.id.card_barcode).performClick();
-            ShadowLooper.idleMainLooper();
-        }
-        View v = full ? a.getWindow().getDecorView() : a.findViewById(R.id.content);
+        View v = a.findViewById(R.id.content);
         int w = a.getResources().getDisplayMetrics().widthPixels;
-        int h = a.getResources().getDisplayMetrics().heightPixels;
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                full ? View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
-                        : View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         v.layout(0, 0, w, v.getMeasuredHeight());
         Bitmap b = Bitmap.createBitmap(w, v.getMeasuredHeight(), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
@@ -87,26 +79,20 @@ public class ScreenshotTest {
     @Test
     public void cardLight() throws Exception {
         cards(4);
-        shoot("1-card-light", false, false);
+        shoot("1-card-light");
     }
 
     @Test
     @Config(qualifiers = "+night")
     public void cardDark() throws Exception {
         cards(4);
-        shoot("2-card-dark", false, false);
-    }
-
-    @Test
-    public void fullScreen() throws Exception {
-        cards(4);
-        shoot("3-fullscreen", true, true);
+        shoot("2-card-dark");
     }
 
     @Test
     @Config(qualifiers = "+night")
     public void emptyDark() throws Exception {
-        shoot("4-empty-dark", false, false);
+        shoot("3-empty-dark");
     }
 
     @Test

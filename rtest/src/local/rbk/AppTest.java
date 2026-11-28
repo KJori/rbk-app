@@ -123,7 +123,7 @@ public class AppTest {
 
     private void cache(String... numbers) {
         List<Card> cards = new ArrayList<>();
-        for (int i = 0; i < numbers.length; i++) cards.add(Card.ofDigits(RandomBonuskaart.ID, "#" + i, numbers[i]));
+        for (int i = 0; i < numbers.length; i++) cards.add(new Card(RandomBonuskaart.NAME, "#" + i, numbers[i]));
         p.setCards(Card.serialize(cards));
     }
 
@@ -162,10 +162,7 @@ public class AppTest {
     public void readsCommonSvgStyles() throws IOException {
         for (String f : new String[]{"bwip.svg", "bwip_text_glyphs.svg", "jsbarcode_groups.svg",
                 "jsbarcode_flat.svg", "php.svg", "path.svg", "pybarcode.svg"}) {
-            SvgBarcode.Result r = SvgBarcode.parse(file(f));
-            assertNotNull(f, r);
-            assertEquals(f, "2620000123455", r.digits);
-            assertEquals(f, Ean13.encode("2620000123455"), r.modules);
+            assertEquals(f, "2620000123455", SvgBarcode.parse(file(f)));
         }
     }
 
@@ -174,13 +171,13 @@ public class AppTest {
         // The fixtures (except jsbarcode_groups and bwip_text_glyphs) have no digits as text.
         assertNull(SvgBarcode.digitsFromText(file("php.svg")));
         assertNull(SvgBarcode.digitsFromText(file("path.svg")));
-        assertEquals("2620000123455", SvgBarcode.parse(file("php.svg")).digits);
+        assertEquals("2620000123455", SvgBarcode.parse(file("php.svg")));
     }
 
     @Test
     public void digitsInTextAreAFallback() {
         String svg = "<svg><rect width=\"10\" height=\"10\" fill=\"black\"/><text>2 620000</text><text>123455</text></svg>";
-        assertEquals("2620000123455", SvgBarcode.parse(svg).digits);
+        assertEquals("2620000123455", SvgBarcode.parse(svg));
     }
 
     @Test
@@ -201,17 +198,7 @@ public class AppTest {
         for (int i = 0; i < m.length(); i++)
             b.append("<rect x=\"").append(i).append("\" width=\"1\" height=\"40\" fill=\"")
                     .append(m.charAt(i) == '1' ? "black" : "white").append("\"/>");
-        assertEquals(NUMBERS[1], SvgBarcode.parse(b.append("</g></svg>").toString()).digits);
-    }
-
-    @Test
-    public void readsBarsFromAPixelRow() {
-        String m = Ean13.encode(NUMBERS[2]);
-        int[] row = new int[(m.length() + 20) * 3];
-        Arrays.fill(row, 250);
-        for (int i = 0; i < m.length(); i++)
-            if (m.charAt(i) == '1') for (int k = 0; k < 3; k++) row[(10 + i) * 3 + k] = 10;
-        assertEquals(NUMBERS[2], Ean13.decode(Bars.toModules(Bars.fromRow(row))));
+        assertEquals(NUMBERS[1], SvgBarcode.parse(b.append("</g></svg>").toString()));
     }
 
     // ---- the randombonuskaart.nl source ----
@@ -253,36 +240,35 @@ public class AppTest {
     @Test
     public void cardCountIsCapped() throws IOException {
         assertEquals(4, RandomBonuskaart.codeCount("codes: 4,"));
-        assertEquals(CardStore.MAX, RandomBonuskaart.codeCount("codes: 9999"));
+        assertEquals(RandomBonuskaart.MAX, RandomBonuskaart.codeCount("codes: 9999"));
     }
 
     // ---- the cache ----
 
     @Test
     public void cardsSurviveSerialization() {
-        Card c = new Card("x", "#1", null, "1011001");
-        assertEquals(c.key(), Card.parse(c.serialize()).key());
-        assertNull(Card.parse("garbage"));
-        assertEquals("2 620000 123455", Card.ofDigits("x", "", NUMBERS[0]).spaced());
+        List<Card> one = Arrays.asList(new Card("x", "#1", NUMBERS[0]));
+        assertEquals(NUMBERS[0], Card.parseAll(Card.serialize(one)).get(0).digits);
+        assertTrue(Card.parseAll("garbage\nx\t#1\t2620000123456\n").isEmpty());
+        // 1.0 stored a fourth column with the bars; those caches still load.
+        assertEquals(1, Card.parseAll("randombonuskaart.nl\t#0\t" + NUMBERS[0] + "\t1010\n").size());
+        assertEquals("2 620000 123455", one.get(0).spaced());
     }
 
     @Test
-    public void mergeDedupesAndRemovedCardsStayOut() {
+    public void mergeDedupesAndRefillBringsRemovedCardsBack() {
         CardStore s = new CardStore(p, new Random(1));
         List<Card> fetched = new ArrayList<>();
-        for (String n : NUMBERS) fetched.add(Card.ofDigits("a", "", n));
+        for (String n : NUMBERS) fetched.add(new Card("a", "", n));
         assertEquals(4, s.merge(fetched));
         assertEquals(0, s.merge(fetched));
         s.pickRandom();
-        String gone = s.current().key();
+        String gone = s.current().digits;
         s.removeCurrent();
         assertEquals(3, s.cards().size());
-        assertNotEquals(gone, s.current().key());
-        assertEquals(0, s.merge(fetched));
-        assertEquals("a refill does not bring a removed card back", 3, s.cards().size());
-        s.restoreRemoved();
+        assertNotEquals(gone, s.current().digits);
+        assertEquals(1, s.merge(fetched));
         assertEquals(4, s.cards().size());
-        assertTrue(s.removed().isEmpty());
     }
 
     @Test
@@ -290,10 +276,10 @@ public class AppTest {
         cache(NUMBERS);
         CardStore s = new CardStore(p, new Random(7));
         Set<String> seen = new HashSet<>();
-        String last = s.pickRandom().key();
+        String last = s.pickRandom().digits;
         seen.add(last);
         for (int i = 0; i < 60; i++) {
-            String k = s.pickRandom().key();
+            String k = s.pickRandom().digits;
             assertNotEquals(last, k);
             seen.add(k);
             last = k;
@@ -329,7 +315,6 @@ public class AppTest {
         ShadowLooper.idleMainLooper();
         click(ac.get(), R.id.btn_other);
         click(ac.get(), R.id.row_bad);
-        click(ac.get(), R.id.row_removed);
         ac.pause().stop().destroy();
         assertTrue("requests: " + site.requests, site.requests.isEmpty());
     }
@@ -402,7 +387,7 @@ public class AppTest {
     }
 
     @Test
-    public void didntWorkRemovesAndCanBeUndone() {
+    public void removeThisCardUntilTheNextRefill() {
         cache(NUMBERS);
         MainActivity a = launch().get();
         String bad = shown(a);
@@ -410,15 +395,8 @@ public class AppTest {
         assertEquals("3 cards on this phone", text(a, R.id.tv_count));
         assertNotEquals(bad, shown(a));
         assertEquals("Removed. 3 cards left.", ShadowToast.getTextOfLatestToast());
-        assertEquals("1 card. Tap to put back.", summary(a, R.id.row_removed));
-
-        // A refill leaves it out.
         click(a, R.id.row_refill);
-        assertEquals("3 cards on this phone", text(a, R.id.tv_count));
-
-        click(a, R.id.row_removed);
         assertEquals("4 cards on this phone", text(a, R.id.tv_count));
-        assertEquals("None", summary(a, R.id.row_removed));
     }
 
     @Test
@@ -439,12 +417,6 @@ public class AppTest {
         WindowManager.LayoutParams lp = a.getWindow().getAttributes();
         assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL, lp.screenBrightness, 0.001);
         assertTrue((lp.flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0);
-
-        click(a, R.id.row_bright);
-        assertFalse(p.fullBrightness());
-        lp = a.getWindow().getAttributes();
-        assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE, lp.screenBrightness, 0.001);
-        assertEquals(0, lp.flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     @Test
@@ -452,22 +424,7 @@ public class AppTest {
         MainActivity a = launch().get();
         assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE,
                 a.getWindow().getAttributes().screenBrightness, 0.001);
-    }
-
-    @Test
-    public void tapOpensFullScreenAndBackCloses() {
-        cache(NUMBERS);
-        ActivityController<MainActivity> ac = launch();
-        MainActivity a = ac.get();
-        click(a, R.id.card_barcode);
-        assertEquals(View.VISIBLE, a.findViewById(R.id.overlay).getVisibility());
-        assertEquals(shown(a), ((BarcodeView) a.findViewById(R.id.barcode_big)).modules());
-        a.onBackPressed();
-        assertEquals(View.GONE, a.findViewById(R.id.overlay).getVisibility());
-        assertFalse(a.isFinishing());
-        click(a, R.id.card_barcode);
-        click(a, R.id.overlay);
-        assertEquals(View.GONE, a.findViewById(R.id.overlay).getVisibility());
+        assertEquals(0, a.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     @Test

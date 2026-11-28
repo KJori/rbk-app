@@ -101,26 +101,4 @@ final class Bars {
         }
         return true;
     }
-
-    /** Dark runs along one row of pixels (luminance 0..255), as bars of height 1. */
-    static List<Bar> fromRow(int[] lum) {
-        int lo = 255, hi = 0;
-        for (int v : lum) {
-            lo = Math.min(lo, v);
-            hi = Math.max(hi, v);
-        }
-        List<Bar> out = new ArrayList<>();
-        if (hi - lo < 64) return out;
-        int t = (lo + hi) / 2;
-        int start = -1;
-        for (int i = 0; i <= lum.length; i++) {
-            boolean dark = i < lum.length && lum[i] < t;
-            if (dark && start < 0) start = i;
-            if (!dark && start >= 0) {
-                out.add(new Bar(start, i, 1));
-                start = -1;
-            }
-        }
-        return out;
-    }
 }

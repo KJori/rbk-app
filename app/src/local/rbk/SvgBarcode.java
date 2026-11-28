@@ -11,33 +11,17 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Reads the barcode out of an SVG file without rendering it. Understands the usual generator styles:
- * one rect per bar (optionally inside translated groups), stroked vertical lines (bwip-js), filled
- * rectangular sub-paths, and an embedded PNG (handed back for the caller to scan).
+ * Reads the EAN-13 number out of a barcode SVG without rendering it. Understands the usual generator
+ * styles: one rect per bar (optionally inside translated or scaled groups), stroked vertical lines
+ * (bwip-js) and filled rectangular sub-paths; falls back to the digits printed under the bars.
  */
 final class SvgBarcode {
     private SvgBarcode() {}
-
-    static final class Result {
-        /** 13 digits if this is a valid EAN-13, else null. */
-        final String digits;
-        /** Module pattern without quiet zones ("1" bar, "0" space); "" if only an image was found. */
-        final String modules;
-        /** Base64 of an embedded raster image, when the SVG has no vector bars; else null. */
-        final String imageBase64;
-
-        Result(String digits, String modules, String imageBase64) {
-            this.digits = digits;
-            this.modules = modules;
-            this.imageBase64 = imageBase64;
-        }
-    }
 
     private static final Pattern TAG = Pattern.compile("<(/?)([a-zA-Z][\\w:.-]*)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>");
     private static final Pattern ATTR = Pattern.compile("([\\w:.-]+)\\s*=\\s*(\"([^\"]*)\"|'([^']*)')");
     private static final Pattern NUM = Pattern.compile("[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?");
     private static final Pattern TEXT = Pattern.compile("<text\\b[^>]*>(.*?)</text>", Pattern.DOTALL);
-    private static final Pattern IMAGE = Pattern.compile("data:image/(?:png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=\\s]+)");
 
     /** Inherited state of an element: x-only affine transform and paint. */
     private static final class State {
@@ -61,7 +45,8 @@ final class SvgBarcode {
         double x(double x) { return a * x + b; }
     }
 
-    static Result parse(String svg) {
+    /** The EAN-13 digits, or null if the SVG holds no readable EAN-13. */
+    static String parse(String svg) {
         List<Bars.Bar> bars = new ArrayList<>();
         Deque<State> stack = new ArrayDeque<>();
         stack.push(new State());
@@ -102,14 +87,8 @@ final class SvgBarcode {
             }
         }
 
-        String modules = Bars.toModules(bars);
-        String digits = Ean13.decode(modules);
-        if (digits == null) digits = digitsFromText(svg);
-        if (digits != null) return new Result(digits, Ean13.encode(digits), null);
-        if (!modules.isEmpty() && modules.length() >= 20) return new Result(null, Ean13.trim(modules), null);
-        Matcher im = IMAGE.matcher(svg);
-        if (im.find()) return new Result(null, "", im.group(1).replaceAll("\\s", ""));
-        return null;
+        String digits = Ean13.decode(Bars.toModules(bars));
+        return digits != null ? digits : digitsFromText(svg);
     }
 
     /** A valid EAN-13 spelled out in the SVG's text elements (JsBarcode splits it over several). */

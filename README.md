@@ -7,7 +7,6 @@ the supermarket without internet.
 <p>
 <img src="https://raw.githubusercontent.com/KJori/rbk-app/screenshots/1-card-light.png" width="200" alt="A card on screen">
 <img src="https://raw.githubusercontent.com/KJori/rbk-app/screenshots/2-card-dark.png" width="200" alt="The same in dark theme">
-<img src="https://raw.githubusercontent.com/KJori/rbk-app/screenshots/3-fullscreen.png" width="200" alt="Full-screen barcode">
 </p>
 
 Install from the F-Droid repo (F-Droid: Settings, Repositories, +):
@@ -18,24 +17,21 @@ Package `local.rbk`, version 1.1. Android 7.0 or newer. Not affiliated with Albe
 ## Behaviour
 - **Get cards** is the only thing that goes online. It reads `config.js` on randombonuskaart.nl for
   the number of barcodes (`codes: 4` today: all card IDs on the site map onto those few shared cards),
-  then fetches each `/codes/N.svg` once and reads the barcode out of the SVG. New cards are added to
-  the cache; cards already there stay. A failed refill changes nothing.
+  then fetches each `/codes/N.svg` once and reads the EAN-13 number out of the SVG. New cards are
+  added to the cache; a failed refill changes nothing.
 - Each time the app is opened, a random cached card shows (a different one than last time when
   there are several). Rotating the phone keeps the card. **Other card** switches.
 - **Remove this card** (in the Cards section, away from the big button so it is not hit by
-  accident) drops the card on screen from the cache and keeps it out of later refills.
-  "Removed cards" puts them all back.
-- While a card is on screen the screen goes to full brightness and stays on (switchable).
-  Tap the card for a full-screen barcode; tap or Back to close.
-- Bars are drawn in whole pixels on white with quiet zones, also in dark theme.
+  accident) drops the card on screen until the next Get cards.
+- While a card is on screen the screen is at full brightness and stays on. Bars are drawn in
+  whole pixels, black on white with quiet zones, also in dark theme.
 
 ## Adding a card source
-Implement `CardSource` (`id`, `name`, `about`, `fetch(Net.Http)`) and add it to `Sources.ALL`.
-`fetch` runs off the main thread and gets the network only through the `Http` it is handed.
-It returns `Card`s, either from digits (`Card.ofDigits`, EAN-13) or from a bar pattern.
-`SvgBarcode.parse` reads a barcode out of an SVG (one rect per bar, stroked lines, filled paths,
-transforms, or an embedded PNG); `Ean13` encodes and decodes. Once there are several sources,
-the "Source" row picks between them.
+Implement `CardSource` (`name`, `fetch(Net.Http)`) and point `MainActivity.source` at it; add a
+picker once there are several. `fetch` runs off the main thread and gets the network only through
+the `Http` it is handed, and returns `Card`s (EAN-13 digits). `SvgBarcode.parse` reads the number
+out of an SVG (one rect per bar, stroked lines or filled paths, with translate/scale), `Ean13`
+encodes and decodes.
 
 ## Rebuild
 Needs JDK 17 and an Android SDK with `build-tools;34.0.0` and `platforms;android-34`.

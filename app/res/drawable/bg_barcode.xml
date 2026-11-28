@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Always white, also in dark theme: scanners need black on white. -->
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#1F000000">
-    <item>
-        <shape>
-            <solid android:color="#FFFFFFFF" />
-            <corners android:radius="20dp" />
-        </shape>
-    </item>
-</ripple>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#FFFFFFFF" />
+    <corners android:radius="20dp" />
+</shape>

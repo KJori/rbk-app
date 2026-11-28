@@ -30,10 +30,11 @@ public class BarcodeView extends View {
         label.setTypeface(Typeface.MONOSPACE);
     }
 
-    void show(String modules, String text) {
-        this.modules = modules == null ? "" : modules;
-        this.text = text;
-        setContentDescription(text == null ? "Barcode" : "Barcode " + text);
+    /** Shows an EAN-13 card; null clears. */
+    void show(Card c) {
+        modules = c == null ? "" : Ean13.encode(c.digits);
+        text = c == null ? null : c.spaced();
+        setContentDescription(text == null ? "No barcode" : "Barcode " + text);
         invalidate();
     }
 
