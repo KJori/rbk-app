@@ -39,7 +39,7 @@ import org.robolectric.shadows.ShadowToast;
 @Config(sdk = {24, 34})
 public class AppTest {
     /** Made-up EAN-13 numbers with valid check digits; none is a real card. */
-    static final String[] NUMBERS = {"2620000123455", "2620000234565", "2620000345676", "2620000456787"};
+    static final String[] NUMBERS = {"2620000123455", "2620000234564", "2620000345673", "2620000456782"};
 
     private Application app;
     private Prefs p;
