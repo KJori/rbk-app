@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # lets the workflow publish a release from main and the screenshots branch
+  contents: write   # lets the workflow push the screenshots branch (the F-Droid repo uses them)
 
 jobs:
   build:
@@ -32,7 +32,7 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > signing/release.jks
             echo "SIGNED=release" >> "$GITHUB_ENV"
           else
-            echo "::warning title=Not release-signed::No KEYSTORE_B64 secret, so the APK is signed with a throwaway key and no release is published."
+            echo "SIGNED=throwaway: fine, the F-Droid build in KJori/btoffwifiSSID signs with the app key"
             echo "SIGNED=throwaway" >> "$GITHUB_ENV"
           fi
 
@@ -54,37 +54,12 @@ jobs:
             commit -q -m "Screenshots of ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots
 
-      - name: F-Droid listing (metadata, icon, screenshots)
-        run: |
-          rm -rf meta && mkdir -p meta/local.rbk/en-US/phoneScreenshots
-          cp fdroid/local.rbk.yml meta/
-          cp rtest/screenshots/icon.png meta/local.rbk/en-US/icon.png
-          cp rtest/screenshots/[0-9]-*.png meta/local.rbk/en-US/phoneScreenshots/
-          tar -czf fdroid-meta.tar.gz -C meta .
-          tar -tzf fdroid-meta.tar.gz
-
-      - name: Upload APK, listing and test log
+      - name: Upload APK and test log
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: RandomBonuskaart-${{ env.SIGNED }}-${{ github.sha }}
           path: |
             RandomBonuskaart.apk
-            fdroid-meta.tar.gz
             rtest/test_out.txt
           if-no-files-found: ignore
-
-      # The F-Droid repo (KJori/btoffwifiSSID, fdroid branch) picks up the latest release of this repo.
-      - name: Publish release (main, release-signed, new version only)
-        if: github.ref == 'refs/heads/main' && env.SIGNED == 'release'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          v=$(grep -o 'android:versionName="[^"]*"' app/AndroidManifest.xml | cut -d'"' -f2)
-          if gh release view "v$v" > /dev/null 2>&1; then
-            echo "Release v$v already exists"
-          else
-            gh release create "v$v" RandomBonuskaart.apk fdroid-meta.tar.gz --target "$GITHUB_SHA" \
-              --title "Random Bonuskaart $v" \
-              --notes "Install from the F-Droid repo (see the README), or download RandomBonuskaart.apk on the phone and open it."
-          fi

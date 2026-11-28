@@ -12,7 +12,6 @@ the supermarket without internet.
 
 Install from the F-Droid repo (F-Droid: Settings, Repositories, +):
 `https://raw.githubusercontent.com/KJori/btoffwifiSSID/fdroid/repo?fingerprint=D838FC7B6FC333C2E41FA2EB66FDBF025C466BD79C551FA28ED9F633EB12C488`
-or download the APK from the [latest release](https://github.com/KJori/rbk-app/releases/latest).
 
 Package `local.rbk`, version 1.0. Android 7.0 or newer. Not affiliated with Albert Heijn or randombonuskaart.nl.
 
@@ -45,8 +44,8 @@ over the existing app if it is signed with the same key. `rtest/` holds the Robo
 (`rtest/ci.sh` after `./build.sh`); `rtest/svg/` has barcode SVGs from several generators.
 
 GitHub Actions (`.github/workflows/build.yml`) builds and tests every push and renders screenshots
-to the `screenshots` branch. With the repository secret `KEYSTORE_B64` (the keystore,
-base64-encoded) the APK is release-signed, and a push to `main` with a new `versionName` publishes
-a GitHub release with the APK and `fdroid-meta.tar.gz` (listing text, icon, screenshots).
-The F-Droid repo in KJori/btoffwifiSSID picks up that release by itself (daily, or run its
-workflow by hand).
+to the `screenshots` branch. The F-Droid APK is built in KJori/btoffwifiSSID (listed in its
+`fdroid/apps.txt`): its workflow clones this repository, builds it signed with the app key kept
+there, and takes the listing from `fdroid/local.rbk.yml` and the `screenshots` branch. It does that
+whenever `versionCode` in `app/AndroidManifest.xml` is new: bump it (and `versionName`) for a
+release; it shows up after that workflow's daily run, or run it by hand there.
