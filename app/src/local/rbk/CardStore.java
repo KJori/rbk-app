@@ -45,7 +45,7 @@ final class CardStore {
         return c;
     }
 
-    /** "Didn't scan": the current card leaves the cache (and is not re-added by a refill) and another one shows. */
+    /** "Remove this card": the current card leaves the cache (and is not re-added by a refill) and another one shows. */
     Card removeCurrent() {
         Card now = current();
         if (now == null) return null;

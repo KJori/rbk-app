@@ -13,7 +13,7 @@ the supermarket without internet.
 Install from the F-Droid repo (F-Droid: Settings, Repositories, +):
 `https://raw.githubusercontent.com/KJori/btoffwifiSSID/fdroid/repo?fingerprint=D838FC7B6FC333C2E41FA2EB66FDBF025C466BD79C551FA28ED9F633EB12C488`
 
-Package `local.rbk`, version 1.0. Android 7.0 or newer. Not affiliated with Albert Heijn or randombonuskaart.nl.
+Package `local.rbk`, version 1.1. Android 7.0 or newer. Not affiliated with Albert Heijn or randombonuskaart.nl.
 
 ## Behaviour
 - **Get cards** is the only thing that goes online. It reads `config.js` on randombonuskaart.nl for
@@ -22,7 +22,8 @@ Package `local.rbk`, version 1.0. Android 7.0 or newer. Not affiliated with Albe
   the cache; cards already there stay. A failed refill changes nothing.
 - Each time the app is opened, a random cached card shows (a different one than last time when
   there are several). Rotating the phone keeps the card. **Other card** switches.
-- **Didn't work** drops the card on screen from the cache and keeps it out of later refills.
+- **Remove this card** (in the Cards section, away from the big button so it is not hit by
+  accident) drops the card on screen from the cache and keeps it out of later refills.
   "Removed cards" puts them all back.
 - While a card is on screen the screen goes to full brightness and stays on (switchable).
   Tap the card for a full-screen barcode; tap or Back to close.

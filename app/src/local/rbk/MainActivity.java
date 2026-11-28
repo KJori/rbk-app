@@ -31,8 +31,8 @@ public class MainActivity extends Activity {
     private CardStore store;
     private BarcodeView barcode, barcodeBig;
     private TextView tvCount, tvRef, tvEmpty, tvHint;
-    private View overlay, rowRefill, rowSource, rowRemoved;
-    private Button btnOther, btnBad;
+    private View overlay, rowRefill, rowSource, rowBad, rowRemoved;
+    private Button btnOther;
     private Switch swBright;
     private boolean refilling;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -56,7 +56,6 @@ public class MainActivity extends Activity {
         tvHint = findViewById(R.id.tv_hint);
         overlay = findViewById(R.id.overlay);
         btnOther = findViewById(R.id.btn_other);
-        btnBad = findViewById(R.id.btn_bad);
 
         findViewById(R.id.card_barcode).setOnClickListener(v -> {
             if (store.current() != null) setOverlay(true);
@@ -66,7 +65,13 @@ public class MainActivity extends Activity {
             store.pickRandom();
             refresh();
         });
-        btnBad.setOnClickListener(v -> {
+
+        rowRefill = row(R.id.row_refill, R.drawable.ic_download, "Get cards");
+        rowRefill.setOnClickListener(v -> refill());
+        rowSource = row(R.id.row_source, R.drawable.ic_link, "Source");
+        rowSource.setOnClickListener(v -> chooseSource());
+        rowBad = row(R.id.row_bad, R.drawable.ic_block, "Remove this card");
+        rowBad.setOnClickListener(v -> {
             int before = store.cards().size();
             store.removeCurrent();
             int left = before - 1;
@@ -74,12 +79,7 @@ public class MainActivity extends Activity {
                     : "Removed. " + left + (left == 1 ? " card left." : " cards left."));
             refresh();
         });
-
-        rowRefill = row(R.id.row_refill, R.drawable.ic_download, "Get cards");
-        rowRefill.setOnClickListener(v -> refill());
-        rowSource = row(R.id.row_source, R.drawable.ic_link, "Source");
-        rowSource.setOnClickListener(v -> chooseSource());
-        rowRemoved = row(R.id.row_removed, R.drawable.ic_block, "Removed cards");
+        rowRemoved = row(R.id.row_removed, R.drawable.ic_undo, "Removed cards");
         rowRemoved.setOnClickListener(v -> restore());
         View bright = row(R.id.row_bright, R.drawable.ic_brightness, "Full brightness");
         ((TextView) bright.findViewById(R.id.row_summary)).setText("While a card is on screen, so the scanner reads it at once");
@@ -140,8 +140,8 @@ public class MainActivity extends Activity {
         }
         btnOther.setEnabled(n > 1);
         btnOther.setAlpha(n > 1 ? 1f : 0.4f);
-        btnBad.setEnabled(has);
-        btnBad.setAlpha(has ? 1f : 0.4f);
+        rowBad.setEnabled(has);
+        rowBad.setAlpha(has ? 1f : 0.4f);
 
         summary(rowRefill, refilling ? "Fetching from " + Sources.byId(p.source()).name() + "…"
                 : p.lastRefill().isEmpty() ? "Fetches the cards once; needs internet" : p.lastRefill());
@@ -149,7 +149,9 @@ public class MainActivity extends Activity {
         CardSource s = Sources.byId(p.source());
         summary(rowSource, s.name() + ". " + s.about() + ".");
         int r = store.removed().size();
-        summary(rowRemoved, r == 0 ? "None. \"Didn't work\" puts a card here."
+        summary(rowBad, has ? "Didn't scan? Takes " + c.ref + " off this phone; later downloads leave it out"
+                : "No card on screen");
+        summary(rowRemoved, r == 0 ? "None"
                 : (r == 1 ? "1 card" : r + " cards") + ". Tap to put back.");
         rowRemoved.setEnabled(r > 0);
         applyBrightness();

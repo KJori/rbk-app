@@ -14,7 +14,7 @@ final class Prefs {
     String cards() { return sp.getString("cards", ""); }
     void setCards(String v) { sp.edit().putString("cards", v).apply(); }
 
-    /** Cards removed with "Didn't scan", same format. */
+    /** Cards removed with "Remove this card", same format. */
     String removed() { return sp.getString("removed", ""); }
     void setRemoved(String v) { sp.edit().putString("removed", v).apply(); }
 

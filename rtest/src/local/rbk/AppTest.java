@@ -328,7 +328,7 @@ public class AppTest {
         ac.pause().stop().restart().start().resume();
         ShadowLooper.idleMainLooper();
         click(ac.get(), R.id.btn_other);
-        click(ac.get(), R.id.btn_bad);
+        click(ac.get(), R.id.row_bad);
         click(ac.get(), R.id.row_removed);
         ac.pause().stop().destroy();
         assertTrue("requests: " + site.requests, site.requests.isEmpty());
@@ -340,7 +340,7 @@ public class AppTest {
         assertEquals("No cards on this phone", text(a, R.id.tv_count));
         assertEquals(View.VISIBLE, a.findViewById(R.id.tv_empty).getVisibility());
         assertEquals(View.GONE, a.findViewById(R.id.barcode).getVisibility());
-        assertFalse(a.findViewById(R.id.btn_bad).isEnabled());
+        assertFalse(a.findViewById(R.id.row_bad).isEnabled());
 
         click(a, R.id.row_refill);
         assertEquals(5, site.requests.size());
@@ -406,7 +406,7 @@ public class AppTest {
         cache(NUMBERS);
         MainActivity a = launch().get();
         String bad = shown(a);
-        click(a, R.id.btn_bad);
+        click(a, R.id.row_bad);
         assertEquals("3 cards on this phone", text(a, R.id.tv_count));
         assertNotEquals(bad, shown(a));
         assertEquals("Removed. 3 cards left.", ShadowToast.getTextOfLatestToast());
@@ -418,7 +418,7 @@ public class AppTest {
 
         click(a, R.id.row_removed);
         assertEquals("4 cards on this phone", text(a, R.id.tv_count));
-        assertTrue(summary(a, R.id.row_removed).startsWith("None"));
+        assertEquals("None", summary(a, R.id.row_removed));
     }
 
     @Test
@@ -426,7 +426,7 @@ public class AppTest {
         cache(NUMBERS[0]);
         MainActivity a = launch().get();
         assertFalse("one card: nothing to switch to", a.findViewById(R.id.btn_other).isEnabled());
-        click(a, R.id.btn_bad);
+        click(a, R.id.row_bad);
         assertEquals("No cards on this phone", text(a, R.id.tv_count));
         assertEquals(View.VISIBLE, a.findViewById(R.id.tv_empty).getVisibility());
         assertEquals("Removed. No cards left: tap Get cards.", ShadowToast.getTextOfLatestToast());
